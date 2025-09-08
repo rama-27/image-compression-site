@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Image Compression Upload</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f7f9fc;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+        }
+        h1 {
+            color: #005bbb;
+            margin-bottom: 20px;
+        }
+        form {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgb(0 91 187 / 0.2);
+            max-width: 400px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        input[type="file"] {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            width: 100%;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        input[type="number"] {
+            width: 70px;
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+            margin-left: 10px;
+        }
+        label {
+            font-weight: 600;
+        }
+        button {
+            background-color: #005bbb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            transition: background-color 0.2s ease-in-out;
+        }
+        button:hover {
+            background-color: #003f7d;
+        }
+        h2 {
+            margin-top: 40px;
+            color: #005bbb;
+        }
+        #compressedImage {
+            max-width: 100%;
+            max-height: 400px;
+            margin-top: 15px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgb(0 91 187 / 0.15);
+            display: none;
+        }
+        #downloadLink {
+            display: none;
+            margin-top: 15px;
+            font-weight: bold;
+            color: #005bbb;
+            text-decoration: none;
+            padding: 10px 20px;
+            border: 2px solid #005bbb;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+        #downloadLink:hover {
+            background-color: #005bbb;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+<h1>Upload and Compress Image</h1>
+<form id="uploadForm">
+    <label for="imageFile">Select image (JPG, JPEG or PNG):</label>
+    <input type="file" id="imageFile" name="file" accept="image/jpeg,image/png" required />
+    <label for="quality">Quality:</label>
+    <input type="number" id="quality" name="quality" value="0.6" min="0.1" max="1" step="0.1" />
+    <label for="format">Output Format:</label>
+    <select id="format" name="format" required>
+        <option value="jpg">JPEG</option>
+        <option value="png">PNG</option>
+    </select>
+
+    
+    <button type="submit">Upload & Compress</button>
+</form>
+
+<h2>Compressed Image Preview</h2>
+<img id="compressedImage" alt="Compressed Image Preview" />
+<br />
+<a id="downloadLink" href="#" download="compressed-image.jpg">Download Compressed Image</a>
+
+<script>
+    const formatInput = document.getElementById('format');
+    const form = document.getElementById('uploadForm');
+    const compressedImage = document.getElementById('compressedImage');
+    const downloadLink = document.getElementById('downloadLink');
+    let currentBlobUrl = null;
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const fileInput = document.getElementById('imageFile');
+        const qualityInput = document.getElementById('quality');
+        if (!fileInput.files[0]) return alert('Please select an image file.');
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('quality', qualityInput.value);
+        formData.append('format', formatInput.value);
+
+        try {
+            const response = await fetch('/api/images/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                alert('Upload failed: ' + response.statusText);
+                return;
+            }
+
+            const blob = await response.blob();
+
+            // Revoke previous URL if exists
+            if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+
+            currentBlobUrl = URL.createObjectURL(blob);
+            compressedImage.src = currentBlobUrl;
+            compressedImage.style.display = 'block';
+
+            // Setup download link
+            downloadLink.href = currentBlobUrl;
+
+            // Set default download file name same as original with prefix
+            const originalName = fileInput.files[0].name;
+            const dotIndex = originalName.lastIndexOf('.');
+            const ext = dotIndex >= 0 ? originalName.substring(dotIndex) : '.jpg';
+            downloadLink.download = 'compressed.' + formatInput.value;
+
+            downloadLink.style.display = 'inline-block';
+
+        } catch (error) {
+            alert('Error uploading image: ' + error);
+        }
+    });
+</script>
+</body>
+</html>
